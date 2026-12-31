@@ -502,7 +502,8 @@ class CFDataset(Dataset):
             attr = aliases[alias]
             try:
                 return getdottedattr(self.dataset, attr)
-            except:
+            except AttributeError:
+                # Let nested CFAttributeError report the missing component.
                 raise missing_attribute(attr)
 
         def _get_metadata_standard(self):

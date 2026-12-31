@@ -16,6 +16,7 @@ we use indirect fixtures, which are passed a parameter that they use to
 determine their behaviour, i.e. what input file to return.
 """
 from datetime import datetime
+from shutil import copyfile
 
 from pytest import mark, raises, approx
 
@@ -774,6 +775,20 @@ def test_gcm_simple_property(tiny_dataset, prop, expected):
 ], indirect=['tiny_dataset'])
 def test_metadata_simple_property(tiny_dataset, prop, expected):
     assert getattr(tiny_dataset.metadata, prop) == expected
+
+
+@mark.parametrize('tiny_dataset, alias, missing', [
+    ('gcm', 'run', 'physics_version'),
+    ('downscaled', 'ensemble_member', 'GCM__initialization_method'),
+    ('cmip6_downscaled', 'run', 'GCM__forcing_index'),
+    ('gcm', 'institution', 'institute_id'),
+], indirect=['tiny_dataset'])
+def test_metadata_reports_missing_file_attribute(tiny_dataset, temp_nc, alias, missing):
+    copyfile(tiny_dataset.filepath(), temp_nc)
+    with CFDataset(temp_nc, mode='r+') as cf:
+        cf.delncattr(missing)
+        with raises(CFAttributeError, match="'{}'".format(missing)):
+            getattr(cf.metadata, alias)
 
 
 @mark.parametrize('tiny_dataset, var_name', [
